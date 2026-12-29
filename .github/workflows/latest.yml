@@ -1,0 +1,62 @@
+name: Track latest stable Aero
+
+on:
+  release:
+    types: [published, released, edited]
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: latest-stable
+  cancel-in-progress: false
+
+jobs:
+  latest:
+    if: >-
+      github.repository == 'aeromail/releases' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'release' && !github.event.release.draft && !github.event.release.prerelease))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - name: Point the latest tag at the current stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          # Resolve GitHub's current choice even for delayed events or edits of old releases.
+          version=$(gh api "$repo/releases/latest" --jq '
+            select(.draft == false and .prerelease == false and .published_at and .immutable == true) | .tag_name')
+          [[ "$version" =~ ^native-v[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+            { echo "::error::Expected an immutable stable Aero release."; exit 1; }
+          sha=$(gh api "$repo/git/ref/tags/$version" --jq 'select(.object.type == "commit") | .object.sha')
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+
+          # Several versions can share a commit in this downloads-only repository.
+          # Include the exact stable version in the annotation so it stays discoverable.
+          message="Aero stable $version"
+          current=$(gh api "$repo/git/matching-refs/tags/latest" --jq '
+            .[] | select(.ref == "refs/tags/latest") | .object.sha')
+          if [[ -n "$current" ]]; then
+            gh api "$repo/git/tags/$current" > "$RUNNER_TEMP/latest.json"
+            if jq -e --arg sha "$sha" --arg message "$message" '
+              .tag == "latest" and .object.sha == $sha and (.message | rtrimstr("\n")) == $message
+            ' "$RUNNER_TEMP/latest.json" >/dev/null; then
+              echo "latest already tracks $version."
+              exit 0
+            fi
+          fi
+          oid=$(gh api "$repo/git/tags" --method POST -f tag=latest -f message="$message" \
+            -f object="$sha" -f type=commit --jq .sha)
+          [[ "$oid" =~ ^[a-f0-9]{40}$ ]]
+          if [[ -z "$current" ]]; then
+            gh api "$repo/git/refs" --method POST -f ref=refs/tags/latest -f sha="$oid" --silent
+          else
+            gh api "$repo/git/refs/tags/latest" --method PATCH -f sha="$oid" -F force=true --silent
+          fi
+          echo "latest now tracks $version."

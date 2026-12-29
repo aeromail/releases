@@ -1,16 +1,16 @@
 # Aero for desktop
 
-[Browse releases](https://github.com/aeromail/releases/releases) to download Aero for macOS, Windows, or Linux. Each release lists the builds available for that version.
+Open the [latest stable release](https://github.com/aeromail/releases/releases/latest) to download Aero for macOS, Windows or Linux. [Browse all releases](https://github.com/aeromail/releases/releases) for previous versions.
 
 ## Choose a download
 
 | Platform | Installer |
 | --- | --- |
-| macOS | The `.pkg` installer or the portable `.zip` for your Mac |
-| Windows | The `Setup.exe` installer |
-| Linux | The `.AppImage` file |
+| macOS · Apple silicon | Choose the `osx-arm64` DMG or portable ZIP from the [latest release](https://github.com/aeromail/releases/releases/latest). Open the DMG or unzip the archive, then drag Aero to Applications. |
+| Windows · x64 | [Download the Windows installer](https://github.com/aeromail/releases/releases/latest/download/ai.aero.native-win-x64-Setup.exe) |
+| Linux · x64 | [Download the Linux AppImage](https://github.com/aeromail/releases/releases/latest/download/ai.aero.native-linux-x64.AppImage) |
 
-Choose **arm64** for Apple silicon or another ARM64 computer. Choose **x64** for Intel or AMD computers.
+The moving `latest` Git tag identifies the current stable release. For a fixed version, use its `native-vX.Y.Z` tag.
 
 ## Update Aero
 
